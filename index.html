@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finals">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Finals Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0f11;
+  --surface: #16181c;
+  --surface2: #1e2026;
+  --surface3: #252830;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #f0eeea;
+  --muted: #8a8780;
+  --dim: #4a4845;
+  --arabic: #c4768a;
+  --math: #6b9fd4;
+  --mech: #d4a96b;
+  --econ: #7db87d;
+  --red: #e05252;
+  --radius: 12px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 300;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Top bar ─── */
+.topbar {
+  background: var(--bg);
+  padding: calc(var(--safe-top) + 14px) 20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 0.5px solid var(--border);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.topbar-left h1 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.topbar-left p {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.add-btn {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: var(--surface2);
+  border: 0.5px solid var(--border2);
+  color: var(--text);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+  -webkit-appearance: none;
+}
+.add-btn:active { background: var(--surface3); }
+.add-btn svg { width: 16px; height: 16px; }
+
+/* ─── Progress ─── */
+.progress-wrap {
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 0.5px solid var(--border);
+  flex-shrink: 0;
+}
+
+.prog-bar {
+  flex: 1;
+  height: 2px;
+  background: var(--surface2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--math), var(--econ));
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.prog-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ─── Scroll area ─── */
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px calc(var(--safe-bot) + 24px);
+}
+
+/* ─── Timeline ─── */
+.timeline { position: relative; }
+
+.tl-spine {
+  position: absolute;
+  left: 72px;
+  top: 10px; bottom: 10px;
+  width: 1px;
+  background: var(--border);
+}
+
+.entry {
+  display: flex;
+  gap: 0;
+  margin-bottom: 8px;
+  animation: fadeUp 0.2s ease;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.e-date {
+  width: 64px;
+  flex-shrink: 0;
+  padding-top: 13px;
+  padding-right: 10px;
+  text-align: right;
+}
+
+.e-date-main {
+  font-family: 'DM Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.e-date-sub {
+  font-size: 9px;
+  color: var(--dim);
+  font-family: 'DM Mono', monospace;
+}
+
+.e-dot-col {
+  width: 18px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+.e-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.e-body {
+  flex: 1;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  margin-left: 8px;
+  overflow: hidden;
+  position: relative;
+}
+
+.entry.exam-day .e-body {
+  border-color: rgba(224,82,82,0.3);
+  background: #161214;
+}
+
+.e-body-inner { padding: 11px 12px 12px; }
+
+.e-section {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 8px;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  width: 100%;
+  outline: none;
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.e-section:focus { color: var(--text); }
+
+.badges { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+
+.badge {
+  font-size: 9.5px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+.b-arabic { background: rgba(196,118,138,0.15); color: var(--arabic); }
+.b-math   { background: rgba(107,159,212,0.15); color: var(--math); }
+.b-mech   { background: rgba(212,169,107,0.15); color: var(--mech); }
+.b-econ   { background: rgba(125,184,125,0.15); color: var(--econ); }
+
+.tasks { list-style: none; }
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.task-check {
+  width: 16px; height: 16px;
+  border: 1px solid var(--dim);
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s, border-color 0.12s;
+}
+.task-check.checked { background: var(--math); border-color: var(--math); }
+.task-check.checked::after { content: '✓'; font-size: 9px; color: #fff; }
+
+.task-text {
+  flex: 1;
+  font-size: 13px;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 300;
+  line-height: 1.5;
+  caret-color: var(--math);
+  resize: none;
+  padding: 0;
+  min-height: 20px;
+  overflow: hidden;
+  -webkit-appearance: none;
+}
+.task-text:focus { color: var(--text); }
+.task-text.done { text-decoration: line-through; color: var(--dim); }
+.task-text.key { color: var(--text); font-weight: 400; }
+
+.task-del-btn {
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-size: 16px;
+  padding: 0 2px;
+  cursor: pointer;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 0px;
+  -webkit-appearance: none;
+}
+
+.add-task-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 2px;
+  cursor: pointer;
+  opacity: 0.5;
+}
+.add-task-row span {
+  font-size: 11px;
+  color: var(--dim);
+  font-family: 'DM Mono', monospace;
+}
+
+/* Swipe actions */
+.e-body { transition: transform 0.2s; }
+.swipe-actions {
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  transform: translateX(100%);
+  transition: transform 0.2s;
+}
+
+/* Exam day */
+.exam-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 7px;
+}
+.exam-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Entry controls row */
+.e-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 10px 8px;
+  border-top: 0.5px solid var(--border);
+  margin-top: 6px;
+}
+
+.ctrl {
+  font-size: 12px;
+  color: var(--dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-family: 'DM Mono', monospace;
+  -webkit-appearance: none;
+  transition: color 0.12s, background 0.12s;
+}
+.ctrl:active { color: var(--text); background: var(--surface2); }
+.ctrl.del-ctrl:active { color: var(--red); }
+
+/* ─── Bottom sheet modal ─── */
+.sheet-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 50;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  align-items: flex-end;
+}
+.sheet-overlay.open { display: flex; }
+
+.sheet {
+  width: 100%;
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  border-top: 0.5px solid var(--border2);
+  padding: 0 20px calc(var(--safe-bot) + 28px);
+  max-height: 90vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  animation: slideUp 0.25s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sheet-handle {
+  width: 36px; height: 4px;
+  background: var(--dim);
+  border-radius: 2px;
+  margin: 14px auto 20px;
+}
+
+.sheet h2 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 22px;
+  font-weight: 400;
+  margin-bottom: 20px;
+}
+
+.form-group { margin-bottom: 16px; }
+
+.form-group label {
+  display: block;
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  color: var(--muted);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 0.5px solid var(--border2);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  padding: 12px 14px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus { border-color: var(--math); }
+.form-group textarea { resize: none; min-height: 90px; }
+.form-group select { background-image: none; }
+.form-group select option { background: #1e2026; }
+
+.type-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.type-btn {
+  padding: 11px;
+  border-radius: 10px;
+  border: 0.5px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+  -webkit-appearance: none;
+}
+.type-btn.active {
+  background: var(--surface2);
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+.check-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.check-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 300;
+}
+
+.check-label input[type=checkbox] {
+  width: 18px; height: 18px;
+  accent-color: var(--math);
+  flex-shrink: 0;
+}
+
+.sheet-btns {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.btn-cancel {
+  background: none;
+  border: 0.5px solid var(--border2);
+  color: var(--muted);
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  padding: 13px;
+  border-radius: 12px;
+  cursor: pointer;
+  -webkit-appearance: none;
+}
+
+.btn-save {
+  background: var(--math);
+  border: none;
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 13px;
+  border-radius: 12px;
+  cursor: pointer;
+  -webkit-appearance: none;
+}
+.btn-save:active { opacity: 0.85; }
+
+/* Install banner */
+.install-banner {
+  display: none;
+  background: var(--surface2);
+  border-top: 0.5px solid var(--border);
+  padding: 12px 20px calc(var(--safe-bot) + 12px);
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+}
+.install-banner.show { display: flex; }
+.install-banner p { flex: 1; font-size: 13px; color: var(--muted); }
+.install-banner p strong { color: var(--text); font-weight: 500; }
+.ib-btn {
+  background: var(--math);
+  border: none;
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-appearance: none;
+}
+.ib-close {
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  -webkit-appearance: none;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.7;
+}
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <h1>Finals Planner</h1>
+    <p id="today-lbl">loading...</p>
+  </div>
+  <button class="add-btn" onclick="openSheet()" aria-label="Add entry">
+    <svg viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </button>
+</div>
+
+<!-- Progress -->
+<div class="progress-wrap">
+  <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  <div class="prog-label" id="prog-label">0 / 0 done</div>
+</div>
+
+<!-- Scroll area -->
+<div class="scroll-area">
+  <div class="timeline" id="timeline">
+    <div class="tl-spine"></div>
+  </div>
+</div>
+
+<!-- Install banner -->
+<div class="install-banner" id="install-banner">
+  <p><strong>Install as app</strong> — works offline too</p>
+  <button class="ib-btn" id="ib-install">Install</button>
+  <button class="ib-close" onclick="dismissBanner()">✕</button>
+</div>
+
+<!-- Bottom sheet -->
+<div class="sheet-overlay" id="sheet" onclick="sheetBgClick(event)">
+  <div class="sheet" id="sheet-inner">
+    <div class="sheet-handle"></div>
+    <h2>Add entry</h2>
+
+    <div class="form-group">
+      <label>Date / range</label>
+      <input type="text" id="m-date" placeholder="e.g. Apr 18–24 or Jun 1">
+    </div>
+
+    <div class="form-group">
+      <label>Type</label>
+      <div class="type-toggle">
+        <button class="type-btn active" data-type="study" onclick="setType('study',this)">Study block</button>
+        <button class="type-btn" data-type="exam" onclick="setType('exam',this)">Exam day</button>
+      </div>
+    </div>
+
+    <div id="study-fields">
+      <div class="form-group">
+        <label>Section label</label>
+        <input type="text" id="m-section" placeholder="e.g. M2 + Pure P3 re-activation">
+      </div>
+      <div class="form-group">
+        <label>Subjects</label>
+        <div class="check-group" id="badge-picker">
+          <label class="check-label"><input type="checkbox" value="arabic"> Arabic</label>
+          <label class="check-label"><input type="checkbox" value="math"> Pure Math</label>
+          <label class="check-label"><input type="checkbox" value="mech"> Mechanics M2</label>
+          <label class="check-label"><input type="checkbox" value="econ"> Economics</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Tasks (one per line, start with ! for priority)</label>
+        <textarea id="m-tasks" placeholder="!M2: Moments & equilibrium&#10;P3: integration by parts&#10;Arabic: 1 timed paper"></textarea>
+      </div>
+    </div>
+
+    <div id="exam-fields" style="display:none">
+      <div class="form-group">
+        <label>Exams on this day</label>
+        <div class="check-group" id="exam-picker">
+          <label class="check-label"><input type="checkbox" value="arabic-p1"> Arabic P1</label>
+          <label class="check-label"><input type="checkbox" value="arabic-p2"> Arabic P2</label>
+          <label class="check-label"><input type="checkbox" value="math-p3"> Math P3</label>
+          <label class="check-label"><input type="checkbox" value="math-p4"> Math P4</label>
+          <label class="check-label"><input type="checkbox" value="mech-m2"> Mechanics M2</label>
+          <label class="check-label"><input type="checkbox" value="econ-p1"> Economics P1 (MCQ)</label>
+          <label class="check-label"><input type="checkbox" value="econ-p2"> Economics P2 (written)</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-btns">
+      <button class="btn-cancel" onclick="closeSheet()">Cancel</button>
+      <button class="btn-save" onclick="saveEntry()">Add entry</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Data ───────────────────────────────────────
+const BADGE_LABELS = {
+  arabic: { label: 'Arabic', cls: 'b-arabic' },
+  math:   { label: 'Pure Math', cls: 'b-math' },
+  mech:   { label: 'M2', cls: 'b-mech' },
+  econ:   { label: 'Economics', cls: 'b-econ' },
+};
+const EXAM_LABELS = {
+  'arabic-p1': { label: 'Arabic P1', cls: 'b-arabic' },
+  'arabic-p2': { label: 'Arabic P2', cls: 'b-arabic' },
+  'math-p3':   { label: 'Math P3', cls: 'b-math' },
+  'math-p4':   { label: 'Math P4', cls: 'b-math' },
+  'mech-m2':   { label: 'Mech M2', cls: 'b-mech' },
+  'econ-p1':   { label: 'Econ P1 (MCQ)', cls: 'b-econ' },
+  'econ-p2':   { label: 'Econ P2', cls: 'b-econ' },
+};
+const DOT = { arabic:'#c4768a', math:'#6b9fd4', mech:'#d4a96b', econ:'#7db87d', exam:'#e05252', default:'#4a4845' };
+
+let entries = [];
+let currentType = 'study';
+
+// ─── Render ─────────────────────────────────────
+function render() {
+  const tl = document.getElementById('timeline');
+  const spine = tl.querySelector('.tl-spine');
+  tl.innerHTML = '';
+  tl.appendChild(spine);
+
+  if (!entries.length) {
+    const em = document.createElement('div');
+    em.className = 'empty-state';
+    em.innerHTML = 'No entries yet.<br>Tap <strong>+</strong> to add one.';
+    tl.appendChild(em);
+    updateProgress();
+    return;
+  }
+
+  entries.forEach((entry) => {
+    const el = document.createElement('div');
+    el.className = 'entry' + (entry.type === 'exam' ? ' exam-day' : '');
+
+    const dotColor = entry.type === 'exam' ? DOT.exam : (DOT[entry.badges && entry.badges[0]] || DOT.default);
+
+    if (entry.type === 'exam') {
+      el.innerHTML = `
+        <div class="e-date">
+          <div class="e-date-main">${entry.date}</div>
+          <div class="e-date-sub">EXAM</div>
+        </div>
+        <div class="e-dot-col"><div class="e-dot" style="background:${dotColor}"></div></div>
+        <div class="e-body">
+          <div class="e-body-inner">
+            <div class="exam-label">EXAM DAY</div>
+            <div class="exam-pills">${(entry.exams||[]).map(k => {
+              const b = EXAM_LABELS[k]; return b ? `<span class="badge ${b.cls}">${b.label}</span>` : '';
+            }).join('')}</div>
+          </div>
+          <div class="e-controls">
+            <button class="ctrl" onclick="moveUp(${entry.id})">↑</button>
+            <button class="ctrl" onclick="moveDown(${entry.id})">↓</button>
+            <button class="ctrl del-ctrl" onclick="deleteEntry(${entry.id})">delete</button>
+          </div>
+        </div>`;
+    } else {
+      const tasksHtml = (entry.tasks||[]).map((t,ti) => `
+        <li class="task-row">
+          <div class="task-check ${t.done?'checked':''}" onclick="toggleTask(${entry.id},${ti})"></div>
+          <textarea class="task-text ${t.done?'done':''} ${t.key?'key':''}"
+            rows="1" onchange="updateTask(${entry.id},${ti},this.value)"
+            oninput="autoH(this)">${t.text}</textarea>
+          <button class="task-del-btn" onclick="deleteTask(${entry.id},${ti})">−</button>
+        </li>`).join('');
+
+      el.innerHTML = `
+        <div class="e-date">
+          <div class="e-date-main" style="font-size:9px">${entry.date}</div>
+        </div>
+        <div class="e-dot-col"><div class="e-dot" style="background:${dotColor}"></div></div>
+        <div class="e-body">
+          <div class="e-body-inner">
+            <div class="badges">${(entry.badges||[]).map(k=>{const b=BADGE_LABELS[k];return b?`<span class="badge ${b.cls}">${b.label}</span>`:''}).join('')}</div>
+            <input class="e-section" value="${entry.section||''}" placeholder="Section label…" onchange="updateField(${entry.id},'section',this.value)">
+            <ul class="tasks" id="tasks-${entry.id}">${tasksHtml}</ul>
+            <div class="add-task-row" onclick="addTask(${entry.id})">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              <span>add task</span>
+            </div>
+          </div>
+          <div class="e-controls">
+            <button class="ctrl" onclick="moveUp(${entry.id})">↑</button>
+            <button class="ctrl" onclick="moveDown(${entry.id})">↓</button>
+            <button class="ctrl del-ctrl" onclick="deleteEntry(${entry.id})">delete</button>
+          </div>
+        </div>`;
+    }
+    tl.appendChild(el);
+  });
+
+  document.querySelectorAll('.task-text').forEach(autoH);
+  updateProgress();
+}
+
+function autoH(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+function updateProgress() {
+  let total = 0, done = 0;
+  entries.forEach(e => {
+    if (e.type === 'study') (e.tasks||[]).forEach(t => { total++; if (t.done) done++; });
+  });
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `${done} / ${total} done`;
+}
+
+// ─── Actions ────────────────────────────────────
+function updateField(id, field, val) {
+  const e = entries.find(e=>e.id===id); if(e){e[field]=val;save();}
+}
+function updateTask(id, ti, val) {
+  const e = entries.find(e=>e.id===id); if(e&&e.tasks[ti]){e.tasks[ti].text=val;save();}
+}
+function toggleTask(id, ti) {
+  const e = entries.find(e=>e.id===id);
+  if(e&&e.tasks[ti]){e.tasks[ti].done=!e.tasks[ti].done;save();render();}
+}
+function deleteTask(id, ti) {
+  const e = entries.find(e=>e.id===id); if(e){e.tasks.splice(ti,1);save();render();}
+}
+function addTask(id) {
+  const e = entries.find(e=>e.id===id);
+  if(e){e.tasks.push({text:'',key:false,done:false});save();render();
+    setTimeout(()=>{
+      const list=document.getElementById('tasks-'+id);
+      if(list){const ts=list.querySelectorAll('.task-text');if(ts.length)ts[ts.length-1].focus();}
+    },60);
+  }
+}
+function deleteEntry(id) {
+  if(!confirm('Delete this entry?')) return;
+  entries=entries.filter(e=>e.id!==id);save();render();
+}
+function moveUp(id) {
+  const i=entries.findIndex(e=>e.id===id);
+  if(i>0){[entries[i-1],entries[i]]=[entries[i],entries[i-1]];save();render();}
+}
+function moveDown(id) {
+  const i=entries.findIndex(e=>e.id===id);
+  if(i<entries.length-1){[entries[i],entries[i+1]]=[entries[i+1],entries[i]];save();render();}
+}
+
+// ─── Sheet ──────────────────────────────────────
+function openSheet() {
+  document.getElementById('sheet').classList.add('open');
+  document.getElementById('m-date').value='';
+  document.getElementById('m-section').value='';
+  document.getElementById('m-tasks').value='';
+  document.querySelectorAll('#badge-picker input').forEach(c=>c.checked=false);
+  document.querySelectorAll('#exam-picker input').forEach(c=>c.checked=false);
+  setType('study', document.querySelector('.type-btn[data-type="study"]'));
+  setTimeout(()=>document.getElementById('m-date').focus(),300);
+}
+function closeSheet() { document.getElementById('sheet').classList.remove('open'); }
+function sheetBgClick(e) { if(e.target===document.getElementById('sheet')) closeSheet(); }
+function setType(type, btn) {
+  currentType=type;
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('study-fields').style.display=type==='study'?'':'none';
+  document.getElementById('exam-fields').style.display=type==='exam'?'':'none';
+}
+
+function saveEntry() {
+  const date=document.getElementById('m-date').value.trim();
+  if(!date){document.getElementById('m-date').focus();return;}
+  if(currentType==='study'){
+    const section=document.getElementById('m-section').value.trim();
+    const badges=[...document.querySelectorAll('#badge-picker input:checked')].map(c=>c.value);
+    const raw=document.getElementById('m-tasks').value.trim();
+    const tasks=raw?raw.split('\n').filter(t=>t.trim()).map(t=>({text:t.replace(/^!/,'').trim(),key:t.startsWith('!'),done:false})):[];
+    entries.push({id:Date.now(),type:'study',date,section,badges,tasks});
+  } else {
+    const exams=[...document.querySelectorAll('#exam-picker input:checked')].map(c=>c.value);
+    entries.push({id:Date.now(),type:'exam',date,exams});
+  }
+  save();render();closeSheet();
+}
+
+// ─── Storage ────────────────────────────────────
+function save() { try{localStorage.setItem('finals-pwa-v1',JSON.stringify(entries));}catch(e){} }
+function load() { try{const r=localStorage.getItem('finals-pwa-v1');if(r)entries=JSON.parse(r);}catch(e){} }
+
+// ─── PWA install ────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('install-banner');
+  if(!localStorage.getItem('ib-dismissed')) banner.classList.add('show');
+});
+document.getElementById('ib-install').addEventListener('click', async () => {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const {outcome} = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').classList.remove('show');
+});
+function dismissBanner() {
+  document.getElementById('install-banner').classList.remove('show');
+  localStorage.setItem('ib-dismissed','1');
+}
+
+// ─── Seed data ──────────────────────────────────
+function seed() {
+  entries = [
+    {id:1,type:'study',date:'Apr 18–24',section:'M2 start + light Arabic & Econ',badges:['mech','arabic','econ'],tasks:[
+      {text:'M2: Moments & equilibrium of rigid bodies — learn from scratch',key:true,done:false},
+      {text:'Arabic: 1 timed P1 past paper + skim essay structure notes',key:false,done:false},
+      {text:'Econ: re-check key diagrams, review your mock feedback',key:false,done:false},
+    ]},
+    {id:2,type:'study',date:'Apr 25–May 1',section:'M2 continues',badges:['mech','arabic','econ'],tasks:[
+      {text:'M2: Centre of mass — uniform bodies, laminas, composite shapes',key:true,done:false},
+      {text:'Arabic: 1 timed essay for P1 practice',key:false,done:false},
+      {text:'Econ: 1 timed P2 essay under exam conditions',key:false,done:false},
+    ]},
+    {id:3,type:'study',date:'May 2–5',section:'Arabic & Econ — review only, no new content',badges:['arabic','econ','mech'],tasks:[
+      {text:'Arabic: skim vocabulary/connectives, read over essay plans',key:true,done:false},
+      {text:'Econ: diagrams from memory, key definitions',key:true,done:false},
+      {text:'M2: keep going — work-energy-power chapter starts',key:false,done:false},
+    ]},
+    {id:4,type:'exam',date:'May 6',exams:['arabic-p1','econ-p2']},
+    {id:5,type:'study',date:'May 7–11',section:'M2 + Pure P3 re-activation begins',badges:['mech','math'],tasks:[
+      {text:'M2: finish work-energy-power, start projectiles',key:true,done:false},
+      {text:'P3: integration — by parts, substitution, partial fractions',key:true,done:false},
+    ]},
+    {id:6,type:'study',date:'May 12–20',section:'M2 wrap-up + P3 core topics',badges:['mech','math'],tasks:[
+      {text:'M2: connected particles, then 2 full timed past papers',key:true,done:false},
+      {text:'P3: differential equations, trig identities, complex numbers',key:true,done:false},
+      {text:'P4: begin — reduction formulae, parametric integration',key:false,done:false},
+    ]},
+    {id:7,type:'study',date:'May 21–25',section:'Pure focus + M2 done',badges:['math'],tasks:[
+      {text:'P3: vectors (lines & planes), 2 full timed past papers',key:true,done:false},
+      {text:'P4: Taylor & Maclaurin series, implicit & parametric differentiation',key:true,done:false},
+      {text:'M2: mark scheme review, done — move on',key:false,done:false},
+    ]},
+    {id:8,type:'study',date:'May 26–31',section:'Arabic P2 + P3 final review',badges:['arabic','math'],tasks:[
+      {text:'Arabic P2: translation drills, summary writing, 1–2 timed past papers',key:true,done:false},
+      {text:'P3: weak topic drill from your marked papers — no new content after May 31',key:true,done:false},
+      {text:'P4: polar coordinates',key:false,done:false},
+    ]},
+    {id:9,type:'exam',date:'Jun 1',exams:['arabic-p2']},
+    {id:10,type:'exam',date:'Jun 2',exams:['math-p3']},
+    {id:11,type:'exam',date:'Jun 3',exams:['mech-m2']},
+    {id:12,type:'study',date:'Jun 4–7',section:'Econ MCQ + P4 final push',badges:['econ','math'],tasks:[
+      {text:'Econ: 3–4 timed MCQ past papers — technique over content',key:true,done:false},
+      {text:'P4: final past paper + mark scheme, focus on presentation',key:true,done:false},
+      {text:'Econ: flashcard blitz on weak definitions',key:false,done:false},
+    ]},
+    {id:13,type:'exam',date:'Jun 8',exams:['econ-p1']},
+    {id:14,type:'exam',date:'Jun 9',exams:['math-p4']},
+  ];
+}
+
+// ─── Init ───────────────────────────────────────
+document.getElementById('today-lbl').textContent =
+  new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+
+load();
+if(!entries.length) seed();
+render();
+
+// Service worker
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
